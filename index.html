@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planta Codelco Teniente - Visor 3D</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#f0f0f0}
+#info{position:absolute;top:10px;left:10px;background:white;padding:8px;border-radius:6px;font-family:Arial}
+</style>
+</head>
+<body>
+<div id="info">Arrastra para rotar · Rueda para zoom</div>
+<script type="module">
+import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+import { OrbitControls } from 'https://unpkg.com/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+import { STLLoader } from 'https://unpkg.com/three@0.160.0/examples/jsm/loaders/STLLoader.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf0f0f0);
+
+const camera = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, 0.1, 10000);
+camera.position.set(200,200,200);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x888888, 2));
+const dl = new THREE.DirectionalLight(0xffffff, 2);
+dl.position.set(100,200,100);
+scene.add(dl);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+
+new STLLoader().load('modelo.stl', geo => {
+  geo.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({color:0x9a9a9a, metalness:0.2, roughness:0.8});
+  const mesh = new THREE.Mesh(geo, mat);
+  scene.add(mesh);
+
+  geo.computeBoundingBox();
+  const box = geo.boundingBox;
+  const center = box.getCenter(new THREE.Vector3());
+  mesh.position.sub(center);
+
+  const size = box.getSize(new THREE.Vector3()).length();
+  camera.position.set(size*0.8,size*0.6,size*0.8);
+  controls.update();
+});
+
+addEventListener('resize', ()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+
+function animate(){
+ requestAnimationFrame(animate);
+ renderer.render(scene,camera);
+}
+animate();
+</script>
+</body>
+</html>
